@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="Estilo.css">
+</head>
+<body style="background-color: rgb(40, 40, 40);">
+    
+<aside class="BarraLateral">
+
+
+<a href="Dashboard.html">
+<button class="dashbto">
+    <img src="icondash.png" alt="btao 1" class="dashimg">
+</button>
+</a>
+
+<a href="Visualização.html">
+<button class="dashbto" href>
+    <img src="iconstats.png" alt="btao 2" class="statsbto">
+</button>
+</a>
+
+</aside>
+
+<a class="nmrTemp"     id="temp">c°</a>
+
+<a class="nmrHumidade" id="umid">%</a>
+ 
+<div>
+<a class="tempo"       id="dataHora"></a></div>
+
+<script>
+  async function atualizar() {
+    try {
+      const res = await fetch("http://10.110.12.33:1880/leituras");
+      const json = await res.json();
+
+      if (!json || json.length === 0) return;
+
+      const ultimo = json[json.length - 1];
+
+      const temp = ultimo.temperatura;
+      const umid = ultimo.umidade;
+      const dataHora = ultimo.dataHora;
+
+      const dataFormatada = new Date(dataHora).toLocaleString();
+
+      document.getElementById("temp").textContent = temp + " °C";
+      document.getElementById("umid").textContent = umid + " %";
+      document.getElementById("dataHora").textContent = "Última leitura: " + dataFormatada;
+
+      const tempCard = document.querySelector(".temp");
+
+      if (temp > 30) {
+        tempCard.style.background = "#ff3b3b";
+      } else if (temp < 20) {
+        tempCard.style.background = "#339af0";
+      } else {
+        tempCard.style.background = "#51cf66";
+      }
+
+      const hora = new Date().toLocaleTimeString();
+
+      if (data.labels.length > 10) {
+        data.labels.shift();
+        data.datasets[0].data.shift();
+        data.datasets[1].data.shift();
+      }
+
+      data.labels.push(hora);
+      data.datasets[0].data.push(temp);
+      data.datasets[1].data.push(umid);
+
+      chart.update();
+
+    } catch (err) {
+      console.error("Erro:", err);
+    }
+  }
+
+  setInterval(atualizar, 2000);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,212 @@
+[
+    {
+        "id": "38c40c7e83b76d39",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "0a73f3264fb344f6",
+        "type": "serial in",
+        "z": "38c40c7e83b76d39",
+        "name": "ArduinoUno",
+        "serial": "e83606bf7a99bd39",
+        "x": 130,
+        "y": 680,
+        "wires": [
+            [
+                "aa663d4aae207ada"
+            ]
+        ]
+    },
+    {
+        "id": "aa663d4aae207ada",
+        "type": "json",
+        "z": "38c40c7e83b76d39",
+        "name": "",
+        "property": "payload",
+        "action": "obj",
+        "pretty": false,
+        "x": 330,
+        "y": 680,
+        "wires": [
+            [
+                "20f03debb615762e"
+            ]
+        ]
+    },
+    {
+        "id": "20f03debb615762e",
+        "type": "function",
+        "z": "38c40c7e83b76d39",
+        "name": "function(datahora)",
+        "func": "const horario = new Date();\n\nconst pad = (n) => n.toString().padStart(2, '0');\n\nmsg.payload.dataHora =\n    horario.getFullYear() + '-' +\n    pad(horario.getMonth() + 1) + '-' +\n    pad(horario.getDate()) + ' ' +\n    pad(horario.getHours()) + ':' +\n    pad(horario.getMinutes()) + ':' +\n    pad(horario.getSeconds());\n\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 530,
+        "y": 680,
+        "wires": [
+            [
+                "fe956e76d293fc7a"
+            ]
+        ]
+    },
+    {
+        "id": "c8ef8d2ee872ea40",
+        "type": "debug",
+        "z": "38c40c7e83b76d39",
+        "name": "debug 4",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1260,
+        "y": 680,
+        "wires": []
+    },
+    {
+        "id": "3ecbe9337c306d4d",
+        "type": "mysql",
+        "z": "38c40c7e83b76d39",
+        "mydb": "da4747ec8f58de6d",
+        "name": "Monitoramento",
+        "x": 1060,
+        "y": 560,
+        "wires": [
+            [
+                "c8ef8d2ee872ea40"
+            ]
+        ]
+    },
+    {
+        "id": "fe956e76d293fc7a",
+        "type": "function",
+        "z": "38c40c7e83b76d39",
+        "name": "function(SQL)",
+        "func": "msg.topic = \"INSERT INTO leituras (sensor_id, temperatura, umidade, dataHora) VALUES (?, ?, ?, ?)\";\nmsg.payload = [\n    Number(msg.payload.sensor_id),\n    Number(msg.payload.temperatura),\n    Number(msg.payload.umidade),\n    msg.payload.dataHora\n];\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 820,
+        "y": 680,
+        "wires": [
+            [
+                "3ecbe9337c306d4d"
+            ]
+        ]
+    },
+    {
+        "id": "a7cbf997de991977",
+        "type": "function",
+        "z": "38c40c7e83b76d39",
+        "name": "function(SQL-GET)",
+        "func": "msg.topic = \"SELECT * FROM leituras;\";\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 710,
+        "y": 480,
+        "wires": [
+            [
+                "3a710f75ddc833cd"
+            ]
+        ]
+    },
+    {
+        "id": "ead9954cc6768d90",
+        "type": "http in",
+        "z": "38c40c7e83b76d39",
+        "name": "GET",
+        "url": "/leituras",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 390,
+        "y": 400,
+        "wires": [
+            [
+                "a7cbf997de991977"
+            ]
+        ]
+    },
+    {
+        "id": "5bae94762158ca55",
+        "type": "http response",
+        "z": "38c40c7e83b76d39",
+        "name": "leituras(GET)",
+        "statusCode": "",
+        "headers": {},
+        "x": 1250,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "3a710f75ddc833cd",
+        "type": "mysql",
+        "z": "38c40c7e83b76d39",
+        "mydb": "da4747ec8f58de6d",
+        "name": "Monitoramento",
+        "x": 1000,
+        "y": 460,
+        "wires": [
+            [
+                "5bae94762158ca55"
+            ]
+        ]
+    },
+    {
+        "id": "e83606bf7a99bd39",
+        "type": "serial-port",
+        "name": "ArduinoUno",
+        "serialport": "COM3",
+        "serialbaud": "115200",
+        "databits": 8,
+        "parity": "none",
+        "stopbits": 1,
+        "waitfor": "",
+        "dtr": "none",
+        "rts": "none",
+        "cts": "none",
+        "dsr": "none",
+        "newline": "\\n",
+        "bin": "false",
+        "out": "char",
+        "addchar": "",
+        "responsetimeout": 10000
+    },
+    {
+        "id": "da4747ec8f58de6d",
+        "type": "MySQLdatabase",
+        "name": "MonitoramentoTable",
+        "host": "127.0.0.1",
+        "port": "3306",
+        "db": "monitoramento",
+        "tz": "",
+        "charset": "UTF8"
+    },
+    {
+        "id": "cd54487ab6415721",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-node-serialport": "2.0.3",
+            "node-red-node-mysql": "3.0.0"
+        }
+    }
+]

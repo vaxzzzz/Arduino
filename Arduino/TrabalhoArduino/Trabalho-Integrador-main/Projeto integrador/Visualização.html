@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histórico de Dados</title>
+    <link rel="stylesheet" href="Estilo.css">
+</head>
+<body>
+    
+<aside class="BarraLateral">
+    <img src="Logo.png" alt="Pc" class="Logo">
+    
+    <a href="Dashboard.html">
+        <button class="dashbto">
+            <img src="icondash.png" alt="Dashboard" class="dashimg">
+        </button>
+    </a>
+    
+    <a href="Visualização.html">
+        <button class="dashbto">
+            <img src="iconstats.png" alt="Histórico" class="statsbto">
+        </button>
+    </a>
+</aside>
+
+<div class="conteudo-principal">
+    <div class="historico-container">
+        <h2>Histórico de Leituras</h2>
+        <p>Registros detalhados do Sensor 1</p>
+        
+        <div class="controles-pesquisa">
+            <select id="tipoBusca" onchange="filtrarDados()">
+                <option value="todos">Buscar em tudo</option>
+                <option value="data">Apenas Data</option>
+                <option value="temp">Apenas Temperatura</option>
+                <option value="umid">Apenas Umidade</option>
+            </select>
+            <input type="text" id="inputPesquisa" oninput="filtrarDados()" placeholder="Digite sua pesquisa...">
+            <button id="btnToggleFiltros" onclick="toggleFiltros()">Filtros ⚙️</button>
+        </div>
+
+        <div id="painelFiltros" class="painel-filtros">
+            <div class="grupo-filtro">
+                <label>Data:</label>
+                <input type="date" id="dataFiltro" onchange="filtrarDados()">
+            </div>
+            <div class="grupo-filtro">
+                <label>Hora Inicial:</label>
+                <input type="time" id="horaMin" onchange="filtrarDados()">
+            </div>
+            <div class="grupo-filtro">
+                <label>Hora Final:</label>
+                <input type="time" id="horaMax" onchange="filtrarDados()">
+            </div>
+            <div class="grupo-filtro">
+                <label>Temp. Mín (°C):</label>
+                <input type="number" id="tempMin" oninput="filtrarDados()" placeholder="Ex: 20">
+            </div>
+            <div class="grupo-filtro">
+                <label>Umid. Mín (%):</label>
+                <input type="number" id="umidMin" oninput="filtrarDados()" placeholder="Ex: 40">
+            </div>
+            <button class="btn-limpar" onclick="limparFiltros()">Limpar</button>
+        </div>
+        
+        <div class="tabela-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Sensor</th>
+                        <th>Data e Hora</th>
+                        <th>Temperatura (°C)</th>
+                        <th>Umidade (%)</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelaHistorico">
+                    <tr>
+                        <td colspan="4">Buscando dados no servidor...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+  let historicoGlobal = [];
+
+  function renderizarTabela(dados) {
+      const tbody = document.getElementById("tabelaHistorico");
+      tbody.innerHTML = ""; 
+
+      if (dados.length === 0) {
+          tbody.innerHTML = "<tr><td colspan='4'>Nenhum resultado encontrado.</td></tr>";
+          return;
+      }
+
+      dados.forEach(leitura => {
+          const tr = document.createElement("tr");
+          const dataObj = new Date(leitura.dataHora);
+          const dataLeituraFormatada = dataObj.toLocaleString('pt-BR');
+          const idDoSensor = leitura.sensor_id || "1"; 
+          
+          tr.innerHTML = `
+              <td style="color: #66b8ff; font-weight: bold;">ID ${idDoSensor}</td>
+              <td>${dataLeituraFormatada}</td>
+              <td style="color: ${leitura.temperatura > 30 ? '#ff6b6b' : '#ffffff'} !important; font-weight: 500;">${leitura.temperatura.toFixed(1)} °C</td>
+              <td style="color: #8ce8ef !important; font-weight: 500;">${leitura.umidade.toFixed(1)} %</td>
+          `;
+          tbody.appendChild(tr);
+      });
+  }
+
+  function toggleFiltros() {
+      const painel = document.getElementById("painelFiltros");
+      painel.style.display = painel.style.display === "flex" ? "none" : "flex";
+  }
+
+  function limparFiltros() {
+      document.getElementById("inputPesquisa").value = "";
+      document.getElementById("tipoBusca").value = "todos";
+      document.getElementById("dataFiltro").value = "";
+      document.getElementById("horaMin").value = "";
+      document.getElementById("horaMax").value = "";
+      document.getElementById("tempMin").value = "";
+      document.getElementById("umidMin").value = "";
+      filtrarDados();
+  }
+
+  function filtrarDados() {
+      const termo = document.getElementById("inputPesquisa").value.toLowerCase();
+      const tipoBusca = document.getElementById("tipoBusca").value;
+      const dataFiltro = document.getElementById("dataFiltro").value;
+      const horaMin = document.getElementById("horaMin").value; // Formato "HH:MM"
+      const horaMax = document.getElementById("horaMax").value; // Formato "HH:MM"
+      const tempMin = parseFloat(document.getElementById("tempMin").value);
+      const umidMin = parseFloat(document.getElementById("umidMin").value);
+
+      const dadosFiltrados = historicoGlobal.filter(leitura => {
+          const dataLeitura = new Date(leitura.dataHora);
+          const dataStrBR = dataLeitura.toLocaleString('pt-BR').toLowerCase();
+          const tempStr = leitura.temperatura.toFixed(1).toLowerCase();
+          const umidStr = leitura.umidade.toFixed(1).toLowerCase();
+          
+          // Pegar apenas a hora e minuto da leitura para comparar (formato HH:MM)
+          const horaLeitura = dataLeitura.getHours().toString().padStart(2, '0') + ":" + 
+                              dataLeitura.getMinutes().toString().padStart(2, '0');
+
+          // 1. Filtro de Texto
+          let passaTexto = (termo === "");
+          if (!passaTexto) {
+              if (tipoBusca === "todos") {
+                  passaTexto = dataStrBR.includes(termo) || tempStr.includes(termo) || umidStr.includes(termo);
+              } else if (tipoBusca === "data") {
+                  passaTexto = dataStrBR.includes(termo);
+              } else if (tipoBusca === "temp") {
+                  passaTexto = tempStr.includes(termo);
+              } else if (tipoBusca === "umid") {
+                  passaTexto = umidStr.includes(termo);
+              }
+          }
+
+          // 2. Filtro de Data
+          let passaData = true;
+          if (dataFiltro) {
+              const ano = dataLeitura.getFullYear();
+              const mes = String(dataLeitura.getMonth() + 1).padStart(2, '0');
+              const dia = String(dataLeitura.getDate()).padStart(2, '0');
+              passaData = (`${ano}-${mes}-${dia}` === dataFiltro);
+          }
+
+          // 3. Filtro de Horário (Lógica nova)
+          let passaHora = true;
+          if (horaMin && horaMax) {
+              passaHora = (horaLeitura >= horaMin && horaLeitura <= horaMax);
+          } else if (horaMin) {
+              passaHora = (horaLeitura >= horaMin);
+          } else if (horaMax) {
+              passaHora = (horaLeitura <= horaMax);
+          }
+
+          // 4. Filtros Numéricos
+          const passaTemp = isNaN(tempMin) || leitura.temperatura >= tempMin;
+          const passaUmid = isNaN(umidMin) || leitura.umidade >= umidMin;
+
+          return passaTexto && passaData && passaHora && passaTemp && passaUmid;
+      });
+
+      renderizarTabela(dadosFiltrados);
+  }
+
+  async function carregarHistorico() {
+    try {
+      const res = await fetch("http://10.110.12.33:1880/leituras");
+      const json = await res.json();
+      if (!json || json.length === 0) return;
+      historicoGlobal = json.reverse(); 
+      filtrarDados();
+    } catch (err) {
+      console.error("Erro ao buscar histórico:", err);
+      document.getElementById("tabelaHistorico").innerHTML = "<tr><td colspan='4'>Erro ao conectar com o servidor.</td></tr>";
+    }
+  }
+
+  setInterval(carregarHistorico, 5000);
+  carregarHistorico();
+</script>
+
+</body>
+</html>
